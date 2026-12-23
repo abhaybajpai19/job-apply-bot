@@ -1,0 +1,13 @@
+# Manual trigger only (cron-job.org calls /api/cron every 15 min). To use GitHub as the scheduler instead,
+# uncomment "schedule" and set repo secrets APP_URL and CRON_SECRET. Note: on a private repo this uses Actions minutes.
+name: bot-cron
+on:
+  # schedule:
+  #   - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run bot cycle
+        run: curl -fsS --max-time 290 -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.APP_URL }}/api/cron"

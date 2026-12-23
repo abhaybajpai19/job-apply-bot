@@ -1,0 +1,132 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// All settings (profile, search, mail, bot, keys, notify, state) as JSON, editable from the UI
+model Config {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model Resume {
+  id           String        @id @default(cuid())
+  name         String
+  fileName     String
+  mimeType     String
+  data         Bytes
+  text         String
+  tags         String[]
+  isDefault    Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  applications Application[]
+}
+
+model Template {
+  id        String   @id @default(cuid())
+  name      String
+  subject   String
+  body      String
+  tags      String[]
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum JobStatus {
+  NEW
+  MATCHED // review mode: waiting for approval
+  QUEUED // ready to send
+  NO_EMAIL // no email found: apply manually
+  SKIPPED
+  APPLIED
+  FAILED
+}
+
+model Job {
+  id            String        @id @default(cuid())
+  dedupeKey     String        @unique
+  source        String
+  externalId    String?
+  title         String
+  company       String
+  companyDomain String?
+  location      String?
+  remote        Boolean       @default(false)
+  description   String
+  url           String?
+  email         String?
+  emailSource   String?
+  hrName        String?
+  postedAt      DateTime?
+  score         Int?
+  matchReason   String?
+  matchedSkills String[]
+  aiIntro       String?
+  status        JobStatus     @default(NEW)
+  skipReason    String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  applications  Application[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum AppStatus {
+  SENT
+  FAILED
+  BOUNCED
+  REPLIED
+  NEED_INFO
+  INTERVIEW
+  REJECTED
+}
+
+model Application {
+  id             String    @id @default(cuid())
+  jobId          String
+  job            Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  toEmail        String
+  subject        String
+  body           String
+  resumeId       String?
+  resume         Resume?   @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  templateName   String?
+  messageId      String?   @unique
+  status         AppStatus @default(SENT)
+  error          String?
+  sentAt         DateTime  @default(now())
+  followUpCount  Int       @default(0)
+  lastFollowUpAt DateTime?
+  repliedAt      DateTime?
+  replyFrom      String?
+  replySubject   String?
+  replySnippet   String?
+
+  @@index([status])
+  @@index([sentAt])
+  @@index([toEmail])
+}
+
+model RunLog {
+  id         String    @id @default(cuid())
+  kind       String
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  ok         Boolean   @default(true)
+  summary    Json?
+  error      String?
+
+  @@index([startedAt])
+}
+
+model Lock {
+  name  String   @id
+  until DateTime
+}
